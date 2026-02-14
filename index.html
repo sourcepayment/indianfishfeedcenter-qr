@@ -1,0 +1,496 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#ffffff" id="theme-color-meta">
+
+    <title>IFFC Pay</title>
+    
+    <link rel="icon" type="image/png" href="web-icon.png">
+    <link rel="apple-touch-icon" href="web-icon.png">
+
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <link rel="manifest" href="manifest.json">
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js')
+        .then(reg => console.log('Service Worker Registered'))
+        .catch(err => console.log('Service Worker Failed', err));
+    });
+  }
+</script>
+
+    
+    <script src="https://unpkg.com/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
+
+    <style>
+        /* --- THEME VARIABLES --- */
+        :root {
+            /* Day Mode */
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text-main: #0f172a;
+            --text-sub: #64748b;
+            --border: #e2e8f0;
+            --primary: #4f46e5;
+            --btn-grad: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+            --input-bg: #f1f5f9;
+            --shadow: 0 10px 40px rgba(0,0,0,0.08);
+            --toast-bg: #1e293b;
+            --delete-bg: rgba(239, 68, 68, 0.1);
+            --note-bg: #e0e7ff;
+            --note-text: #4338ca;
+        }
+
+        body.dark-mode {
+            /* Night Mode */
+            --bg: #0b0f19;
+            --surface: #111827;
+            --text-main: #f1f5f9;
+            --text-sub: #94a3b8;
+            --border: #1f2937;
+            --primary: #6366f1;
+            --btn-grad: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            --input-bg: #1f2937;
+            --shadow: 0 10px 40px rgba(0,0,0,0.5);
+            --toast-bg: #ffffff;
+            --delete-bg: rgba(239, 68, 68, 0.2);
+            --note-bg: #1e293b;
+            --note-text: #818cf8;
+        }
+
+        /* --- RESET --- */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; user-select: none; }
+        
+        body {
+            font-family: 'Manrope', sans-serif;
+            background: var(--bg);
+            margin: 0; display: flex; justify-content: center; height: 100vh; overflow: hidden;
+            transition: background 0.5s ease;
+        }
+
+        .app {
+            width: 100%; max-width: 450px; height: 100%;
+            background: var(--surface);
+            display: flex; flex-direction: column; position: relative;
+            box-shadow: var(--shadow);
+            transition: background 0.5s ease;
+        }
+
+        /* --- HEADER --- */
+        .header {
+            padding: 15px 24px; height: 75px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand img { width: 42px; height: 42px; border-radius: 12px; object-fit: cover; border: 1px solid var(--border); }
+        .brand-name { font-size: 0.95rem; font-weight: 800; color: var(--text-main); line-height: 1.2; text-transform: uppercase; }
+        .secure-pill { 
+            font-size: 0.7rem; font-weight: 700; color: #10b981; 
+            background: rgba(16, 185, 129, 0.1); padding: 6px 12px; border-radius: 20px; 
+            display: flex; align-items: center; gap: 5px;
+        }
+
+        /* --- CONTENT --- */
+        .content { flex: 1; padding: 25px 24px; overflow-y: auto; display: flex; flex-direction: column; }
+        
+        .hero { text-align: center; margin-bottom: 30px; margin-top: 10px; }
+        .hero h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; font-weight: 800; }
+        .hero p { color: var(--text-sub); margin: 5px 0 0 0; font-size: 0.9rem; }
+
+        /* --- INPUTS --- */
+        .input-box {
+            background: var(--input-bg); border: 2px solid transparent;
+            border-radius: 20px; padding: 18px; display: flex; align-items: center;
+            margin-bottom: 15px; transition: 0.2s ease;
+        }
+        .input-box:focus-within { border-color: var(--primary); background: var(--surface); }
+        
+        .currency { font-size: 1.6rem; font-weight: 700; color: var(--text-sub); margin-right: 15px; }
+        input { border: none; background: transparent; width: 100%; font-size: 1.6rem; font-weight: 700; color: var(--text-main); padding: 0; }
+        input::placeholder { color: var(--text-sub); opacity: 0.5; }
+        
+        .note-inp { font-size: 1.1rem; font-weight: 600; }
+        .note-icon { font-size: 1.3rem; color: var(--text-sub); margin-right: 12px; }
+
+        /* --- BUTTON --- */
+        .btn-main {
+            width: 100%; padding: 18px; border-radius: 18px; border: none;
+            background: var(--btn-grad);
+            color: white; font-size: 1.1rem; font-weight: 700; cursor: pointer;
+            display: flex; justify-content: center; align-items: center; gap: 10px;
+            box-shadow: 0 10px 25px rgba(79, 70, 229, 0.3);
+            margin-top: 10px; transition: transform 0.1s;
+        }
+        .btn-main:active { transform: scale(0.96); }
+
+        /* --- HISTORY LIST --- */
+        .history-sec { margin-top: 40px; padding-bottom: 20px; }
+        .h-head { display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 0.8rem; font-weight: 800; color: var(--text-sub); letter-spacing: 1px; }
+        
+        .h-item {
+            background: var(--surface); border: 1px solid var(--border); padding: 16px; border-radius: 18px;
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+            position: relative; transition: 0.2s;
+        }
+        .h-item:active { transform: scale(0.98); background: var(--input-bg); }
+        
+        .h-info { flex: 1; display: flex; flex-direction: column; }
+        .h-amt { font-size: 1.2rem; font-weight: 800; color: var(--text-main); }
+        .h-note { font-size: 0.85rem; color: var(--text-sub); font-weight: 500; margin-top: 4px; }
+
+        /* --- DELETE BUTTON --- */
+        .h-actions { display: flex; align-items: center; margin-left: 15px; }
+        .btn-delete {
+            width: 40px; height: 40px; border-radius: 50%; border: none;
+            background: var(--delete-bg); color: #ef4444;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; cursor: pointer; transition: 0.2s;
+        }
+        .btn-delete:active { background: #ef4444; color: white; }
+
+        /* --- BOTTOM SHEET --- */
+        .sheet-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(5px);
+            z-index: 100; opacity: 0; visibility: hidden;
+            transition: all 0.3s ease; display: flex; flex-direction: column; justify-content: flex-end;
+        }
+        .sheet-overlay.active { opacity: 1; visibility: visible; }
+
+        .sheet {
+            background: var(--surface); width: 100%;
+            border-top-left-radius: 30px; border-top-right-radius: 30px;
+            padding: 30px 25px; text-align: center;
+            transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .sheet-overlay.active .sheet { transform: translateY(0); }
+
+        .bar { width: 50px; height: 5px; background: var(--border); border-radius: 10px; margin: 0 auto 25px auto; }
+        
+        /* QR Box */
+        .qr-box {
+            padding: 15px; border: 1px solid var(--border); border-radius: 24px;
+            display: inline-block; background: white; margin-bottom: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+        #qr-canvas img { width: 220px; height: 220px; display: block; }
+
+        /* --- FIXED ALIGNMENT FOR AMOUNT AND NOTE --- */
+        .final-amt { font-size: 2.5rem; font-weight: 800; color: var(--text-main); margin: 0; line-height: 1.2; }
+        
+        .final-note { 
+            background: var(--note-bg); 
+            color: var(--note-text); 
+            padding: 6px 16px; 
+            border-radius: 20px; 
+            font-size: 0.95rem; 
+            font-weight: 700; 
+            display: none; /* Initially Hidden */
+            margin: 8px auto 20px auto; /* Centered with margin auto */
+            max-width: 90%;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .btn-act { padding: 16px; border-radius: 14px; border: none; font-weight: 700; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-save { background: var(--input-bg); border: 1px solid var(--border); color: var(--text-main); }
+        .btn-share { background: #25D366; color: white; }
+        .btn-close { width: 100%; background: transparent; border: none; color: var(--text-sub); font-weight: 600; padding: 15px; margin-top: 10px; }
+
+        /* --- TOAST --- */
+        #toast {
+            visibility: hidden; min-width: 200px; background-color: var(--toast-bg);
+            color: var(--bg); text-align: center; border-radius: 50px; padding: 14px;
+            position: fixed; z-index: 1000; left: 50%; bottom: 30px; transform: translateX(-50%);
+            font-weight: 600; font-size: 0.9rem; opacity: 0; transition: 0.3s;
+        }
+        #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
+    </style>
+</head>
+<body>
+
+    <div id="toast">Notification</div>
+
+    <div class="app">
+        <div class="header">
+            <div class="brand">
+                <img src="company.jpg" alt="Logo">
+                <div class="brand-name">Indian Fish<br>Feed Centre</div>
+            </div>
+            <div class="secure-pill"><i class="ri-shield-check-fill"></i> SECURE</div>
+        </div>
+
+        <div class="content">
+            <div class="hero">
+                <h1>Create Payment</h1>
+                <p>Generate UPI QR Code</p>
+            </div>
+
+            <div class="input-box">
+                <span class="currency">₹</span>
+                <input type="number" id="inp-amount" placeholder="0" inputmode="numeric">
+            </div>
+
+            <div class="input-box">
+                <i class="ri-sticky-note-line note-icon"></i>
+                <input type="text" id="inp-note" class="note-inp" placeholder="Add a note (Optional)">
+            </div>
+
+            <button class="btn-main" onclick="handleGenerate()">
+                Generate QR Code <i class="ri-arrow-right-line"></i>
+            </button>
+
+            <div class="history-sec">
+                <div class="h-head">
+                    <span>RECENT TRANSACTIONS</span>
+                    <span onclick="clearAllHistory()" style="color:#ef4444; cursor:pointer;">CLEAR ALL</span>
+                </div>
+                <div id="history-list">
+                    </div>
+            </div>
+        </div>
+
+        <div class="sheet-overlay" id="sheet">
+            <div class="sheet">
+                <div class="bar"></div>
+                
+                <div style="font-size:0.75rem; font-weight:700; color:var(--text-sub); letter-spacing:1px;">TOTAL PAYABLE</div>
+                <div class="final-amt" id="show-amt">₹0</div>
+                <div id="show-note" class="final-note"></div>
+
+                <div class="qr-box">
+                    <div id="qr-canvas"></div>
+                </div>
+
+                <div class="actions">
+                    <button class="btn-act btn-save" onclick="downloadQR()">
+                        <i class="ri-download-line"></i> Save
+                    </button>
+                    <button class="btn-act btn-share" onclick="shareQR()">
+                        <i class="ri-whatsapp-line"></i> Share
+                    </button>
+                </div>
+                <button class="btn-close" onclick="closeSheet()">Close & Create New</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIG ---
+        const CONFIG = {
+            upi: "Q97078055@ybl",
+            name: "INDIAN FISH FEED CENTRE",
+            logo: "phonepe.png"
+        };
+
+        window.onload = function() {
+            checkTheme();
+            renderHistory();
+        };
+
+        // --- 1. AUTO DAY/NIGHT MODE ---
+        function checkTheme() {
+            const hour = new Date().getHours();
+            const isNight = hour >= 18 || hour < 6; 
+
+            if (isNight) {
+                document.body.classList.add('dark-mode');
+                document.getElementById('theme-color-meta').content = "#111827";
+            } else {
+                document.body.classList.remove('dark-mode');
+                document.getElementById('theme-color-meta').content = "#ffffff";
+            }
+        }
+
+        // --- 2. GENERATE & SAVE ---
+        function handleGenerate() {
+            vibrate();
+            const amt = document.getElementById('inp-amount').value;
+            const note = document.getElementById('inp-note').value.trim();
+
+            if (!amt || amt <= 0) {
+                showToast("⚠️ Please enter valid amount");
+                return;
+            }
+
+            saveHistory(amt, note);
+            openSheet(amt, note);
+        }
+
+        function openSheet(amt, note) {
+            document.getElementById('show-amt').innerText = "₹" + amt;
+            const noteEl = document.getElementById('show-note');
+            
+            // Note centering fix (display: block + margin auto)
+            if(note) { 
+                noteEl.innerText = note; 
+                noteEl.style.display = 'block'; 
+            } else { 
+                noteEl.style.display = 'none'; 
+            }
+
+            // Generate QR
+            const container = document.getElementById('qr-canvas');
+            container.innerHTML = ""; 
+
+            let url = `upi://pay?pa=${CONFIG.upi}&pn=${encodeURIComponent(CONFIG.name)}&am=${amt}&cu=INR`;
+            if(note) url += `&tn=${encodeURIComponent(note)}`;
+
+            const qr = new QRCodeStyling({
+                width: 220, height: 220, type: "canvas", data: url, image: CONFIG.logo,
+                dotsOptions: { color: "#4f46e5", type: "rounded" },
+                backgroundOptions: { color: "#ffffff" },
+                imageOptions: { margin: 5, imageSize: 0.4 },
+                cornersSquareOptions: { type: "extra-rounded", color: "#4f46e5" },
+                cornersDotOptions: { type: "dot", color: "#4f46e5" }
+            });
+
+            const tempDiv = document.createElement('div');
+            qr.append(tempDiv);
+
+            setTimeout(() => {
+                const canvas = tempDiv.querySelector('canvas');
+                if(canvas) {
+                    const img = document.createElement('img');
+                    img.src = canvas.toDataURL("image/png");
+                    container.appendChild(img);
+                }
+            }, 50);
+
+            document.getElementById('sheet').classList.add('active');
+        }
+
+        function closeSheet() {
+            vibrate();
+            document.getElementById('sheet').classList.remove('active');
+            document.getElementById('inp-amount').value = '';
+            document.getElementById('inp-note').value = '';
+        }
+
+        // --- 3. HISTORY & DELETE ---
+        function saveHistory(amt, msg) {
+            let hist = JSON.parse(localStorage.getItem('iffc_final_v6')) || [];
+            const date = new Date().toLocaleDateString('en-IN', {day:'numeric', month:'short'});
+            
+            hist.unshift({ amt, msg: msg || 'Payment', date });
+            if(hist.length > 10) hist.pop();
+            
+            localStorage.setItem('iffc_final_v6', JSON.stringify(hist));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            let hist = JSON.parse(localStorage.getItem('iffc_final_v6')) || [];
+            list.innerHTML = "";
+
+            if(hist.length === 0) {
+                list.innerHTML = '<div style="text-align:center; color:var(--text-sub); margin-top:20px; font-style:italic;">No recent history</div>';
+                return;
+            }
+
+            hist.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'h-item';
+                div.innerHTML = `
+                    <div class="h-info" onclick="reOpen(${index})">
+                        <span class="h-amt">₹${item.amt}</span>
+                        <span class="h-note">${item.date} • ${item.msg}</span>
+                    </div>
+                    <div class="h-actions">
+                        <button class="btn-delete" onclick="deleteItem(event, ${index})">
+                            <i class="ri-delete-bin-line"></i>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function reOpen(index) {
+            vibrate();
+            let hist = JSON.parse(localStorage.getItem('iffc_final_v6'));
+            let item = hist[index];
+            openSheet(item.amt, item.msg === 'Payment' ? '' : item.msg);
+        }
+
+        function deleteItem(event, index) {
+            event.stopPropagation();
+            vibrate();
+            if(confirm("Delete this transaction?")) {
+                let hist = JSON.parse(localStorage.getItem('iffc_final_v6'));
+                hist.splice(index, 1);
+                localStorage.setItem('iffc_final_v6', JSON.stringify(hist));
+                renderHistory();
+                showToast("Item deleted 🗑️");
+            }
+        }
+
+        function clearAllHistory() {
+            if(confirm("Delete ALL history?")) {
+                localStorage.removeItem('iffc_final_v6');
+                renderHistory();
+                showToast("History cleared ✅");
+            }
+        }
+
+        // --- UTILS ---
+        function showToast(msg) {
+            const t = document.getElementById("toast");
+            t.innerText = msg;
+            t.className = "show";
+            setTimeout(() => { t.className = t.className.replace("show", ""); }, 2500);
+        }
+
+        function vibrate() {
+            if (navigator.vibrate) navigator.vibrate(15);
+        }
+
+        function downloadQR() {
+            vibrate();
+            const img = document.querySelector('#qr-canvas img');
+            if(img) {
+                const link = document.createElement('a');
+                link.href = img.src;
+                link.download = `IFFC_${Date.now()}.png`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showToast("Saved to Gallery");
+            }
+        }
+
+        async function shareQR() {
+            vibrate();
+            const amt = document.getElementById('show-amt').innerText;
+            const img = document.querySelector('#qr-canvas img');
+            const text = `*Payment Request*\nTo: ${CONFIG.name}\nAmount: ${amt}\n\nPay via any UPI app.`;
+
+            if (img && navigator.share) {
+                try {
+                    const blob = await (await fetch(img.src)).blob();
+                    const file = new File([blob], "qr.png", { type: "image/png" });
+                    await navigator.share({ title: 'Pay', text: text, files: [file] });
+                } catch (err) {
+                    window.location.href = `whatsapp://send?text=${encodeURIComponent(text)}`;
+                }
+            } else {
+                window.location.href = `whatsapp://send?text=${encodeURIComponent(text)}`;
+            }
+        }
+    </script>
+</body>
+</html>
+

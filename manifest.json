@@ -1,0 +1,21 @@
+{
+  "name": "IFFC Pay",
+  "short_name": "IFFC Pay",
+  "description": "Securely generate UPI QR Code for Indian Fish Feed Centre",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "web-icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "web-icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
